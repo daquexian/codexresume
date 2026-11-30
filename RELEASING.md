@@ -24,10 +24,11 @@ git tag "v$version"
 git push origin "v$version"
 ```
 
-The **Release binaries** workflow builds and smoke-tests native x86_64 and
-ARM64 archives for Linux and macOS. After all checks pass, it publishes the
-archives and SHA-256 files to GitHub Releases. Run the workflow manually on a
-branch to validate the artifacts without publishing a release.
+The **Release binaries** workflow builds native x86_64 and ARM64 archives for
+Linux and macOS. It verifies the binaries and tests the installer in the current
+and a new shell on each runner. After all checks pass, it publishes the archives
+and SHA-256 files to GitHub Releases. Run the workflow manually on a branch to
+validate the artifacts without publishing a release.
 
 ## Notes
 

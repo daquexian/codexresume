@@ -22,11 +22,16 @@ codex resume <SESSION_ID> <所有转发参数>
 
 ## 安装
 
-如果该版本提供预编译包，可从
-[GitHub Releases](https://github.com/daquexian/codexresume/releases) 下载适合
-系统和架构的包，支持 Linux 和 macOS 的 x86_64、ARM64。用 `.sha256` 文件校验后，
-将解压得到的 `codexresume` 放到 `PATH` 中的目录。可运行 `codexresume --version`
-检查安装。
+如果该版本提供预编译包，可以在 Linux 或 macOS（x86_64、ARM64）的 Bash 或 Zsh 中运行：
+
+```bash
+source <(curl -fsSL https://raw.githubusercontent.com/daquexian/codexresume/main/install.sh)
+```
+
+安装脚本会校验压缩包的 SHA-256，并将程序安装到 `~/.local/bin`。当前终端立即启用
+Tab 补全，新开的 Bash 和 Zsh 终端也会自动加载。需要安装指定版本时，可在命令末尾加上发行
+标签。也可从 [GitHub Releases](https://github.com/daquexian/codexresume/releases)
+手动下载压缩包及其 `.sha256` 文件。
 
 从 crates.io 安装：
 

@@ -25,11 +25,18 @@ codex resume <SESSION_ID> <all forwarded args>
 
 ## Installation
 
-For releases with prebuilt archives, download the Linux or macOS build for your
-architecture (x86_64 or ARM64) from
-[GitHub Releases](https://github.com/daquexian/codexresume/releases). Verify it
-against its `.sha256` file, then extract `codexresume` to a directory on your
-`PATH`. You can check the installation with `codexresume --version`.
+For releases with prebuilt binaries, run this command in Bash or Zsh on Linux
+or macOS (x86_64 or ARM64).
+
+```bash
+source <(curl -fsSL https://raw.githubusercontent.com/daquexian/codexresume/main/install.sh)
+```
+
+The installer verifies the archive's SHA-256 checksum and installs to
+`~/.local/bin`. Tab completion works immediately in the current terminal and
+loads automatically in new Bash and Zsh sessions. To install a specific
+release, append its tag to the command. You can also download the archive and
+its `.sha256` file from [GitHub Releases](https://github.com/daquexian/codexresume/releases).
 
 Install from crates.io:
 
