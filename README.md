@@ -25,6 +25,12 @@ codex resume <SESSION_ID> <all forwarded args>
 
 ## Installation
 
+For releases with prebuilt archives, download the Linux or macOS build for your
+architecture (x86_64 or ARM64) from
+[GitHub Releases](https://github.com/daquexian/codexresume/releases). Verify it
+against its `.sha256` file, then extract `codexresume` to a directory on your
+`PATH`. You can check the installation with `codexresume --version`.
+
 Install from crates.io:
 
 ```bash

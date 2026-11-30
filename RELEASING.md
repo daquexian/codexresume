@@ -15,12 +15,19 @@ cargo package
 cargo publish --dry-run
 ```
 
-If those pass:
+If those pass, publish to crates.io and push the matching Git tag.
 
 ```bash
-git tag v0.1.0
 cargo publish
+version=0.1.1 # Set this to the version in Cargo.toml.
+git tag "v$version"
+git push origin "v$version"
 ```
+
+The **Release binaries** workflow builds and smoke-tests native x86_64 and
+ARM64 archives for Linux and macOS. After all checks pass, it publishes the
+archives and SHA-256 files to GitHub Releases. Run the workflow manually on a
+branch to validate the artifacts without publishing a release.
 
 ## Notes
 

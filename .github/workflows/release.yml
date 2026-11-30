@@ -1,0 +1,134 @@
+name: Release binaries
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-binaries-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.platform }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            arch: x86_64
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - platform: linux
+            arch: aarch64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - platform: macos
+            arch: x86_64
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+          - platform: macos
+            arch: aarch64
+            runner: macos-15
+            target: aarch64-apple-darwin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, package, and test
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          if [[ "$PLATFORM" == linux ]]; then
+            checksum=(sha256sum)
+            export RUSTFLAGS='-C target-feature=+crt-static'
+          else
+            checksum=(shasum -a 256)
+            export MACOSX_DEPLOYMENT_TARGET=11.0
+          fi
+
+          rustup toolchain install stable --profile minimal --target "$TARGET"
+          cargo +stable build --release --locked --target "$TARGET" --target-dir "$RUNNER_TEMP/target"
+          binary="$RUNNER_TEMP/target/$TARGET/release/codexresume"
+
+          if [[ "$PLATFORM" == linux ]]; then
+            headers=$(readelf -lW "$binary")
+            dynamic=$(readelf -dW "$binary")
+            if grep -Eq '^[[:space:]]+INTERP[[:space:]]' <<< "$headers" || grep -Fq '(NEEDED)' <<< "$dynamic"; then
+              echo 'The Linux binary must be statically linked.' >&2
+              exit 1
+            fi
+          else
+            test "$(lipo -archs "$binary")" = "$(uname -m)"
+          fi
+
+          mkdir -p dist "$RUNNER_TEMP/package" "$RUNNER_TEMP/test"
+          install -m 0755 "$binary" "$RUNNER_TEMP/package/codexresume"
+          cp LICENSE "$RUNNER_TEMP/package/"
+          asset="codexresume-$PLATFORM-$ARCH.tar.gz"
+          tar -czf "dist/$asset" -C "$RUNNER_TEMP/package" codexresume LICENSE
+          (cd dist && "${checksum[@]}" "$asset" > "$asset.sha256")
+
+          tar -xzf "dist/$asset" -C "$RUNNER_TEMP/test"
+          packaged="$RUNNER_TEMP/test/codexresume"
+          version=$("$packaged" --version)
+          if [[ "$GITHUB_REF_TYPE" == tag && "$version" != "codexresume ${GITHUB_REF_NAME#v}" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match $version" >&2
+            exit 1
+          fi
+          [[ "$version" == 'codexresume '* ]]
+          "$packaged" --help > /dev/null
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codexresume-${{ matrix.platform }}-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: codexresume-*
+          path: dist
+          merge-multiple: true
+      - name: Verify release assets
+        shell: bash
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          for platform in linux macos; do
+            for arch in x86_64 aarch64; do
+              sha256sum -c "codexresume-$platform-$arch.tar.gz.sha256"
+            done
+          done
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          state=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
+            jq -rs --arg tag "$GITHUB_REF_NAME" 'first(add[] | select(.tag_name == $tag) | if .draft then "draft" else "published" end) // "missing"')
+          case $state in
+            published) echo "$GITHUB_REF_NAME is already published." ;;
+            draft)
+              gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+              gh release edit "$GITHUB_REF_NAME" --draft=false ;;
+            missing)
+              gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes ;;
+          esac

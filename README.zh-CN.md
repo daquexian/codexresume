@@ -22,6 +22,12 @@ codex resume <SESSION_ID> <所有转发参数>
 
 ## 安装
 
+如果该版本提供预编译包，可从
+[GitHub Releases](https://github.com/daquexian/codexresume/releases) 下载适合
+系统和架构的包，支持 Linux 和 macOS 的 x86_64、ARM64。用 `.sha256` 文件校验后，
+将解压得到的 `codexresume` 放到 `PATH` 中的目录。可运行 `codexresume --version`
+检查安装。
+
 从 crates.io 安装：
 
 ```bash
